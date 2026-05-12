@@ -15,6 +15,7 @@ vite.config.d.ts
 .env
 .env.local
 .env.*.local
+auth_users.txt
 
 # Python caches
 __pycache__/

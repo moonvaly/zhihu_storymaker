@@ -225,6 +225,11 @@ button {
     0 10px 18px rgba(75, 45, 20, 0.2);
 }
 
+.primary-login:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 .oauth-area {
   width: min(100%, 430px);
   margin: 24px auto 0;

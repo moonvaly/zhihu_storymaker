@@ -7,6 +7,7 @@ from flask import Blueprint, current_app, jsonify, redirect, request, session
 
 from .config import Settings
 from .oauth_client import OAuthError, ZhihuOAuthClient
+from .password_auth import PasswordAuthError, verify_password_user
 
 api = Blueprint("api", __name__)
 
@@ -40,6 +41,14 @@ def _store_oauth_session(access_token: str, token_type: str, expires_in: int, us
     }
     session.permanent = False
     return session["oauth"]
+
+
+def _store_password_session(user: dict) -> dict:
+    session["password_auth"] = {
+        "user": user,
+    }
+    session.permanent = False
+    return session["password_auth"]
 
 
 def _complete_oauth_exchange(code: str) -> dict:
@@ -124,15 +133,54 @@ def oauth_exchange():
     )
 
 
+@api.post("/api/auth/password-login")
+def password_login():
+    payload = request.get_json(silent=True) or {}
+    email = str(payload.get("email") or "").strip()
+    password = str(payload.get("password") or "")
+
+    if not email or not password:
+        return jsonify({"error": "Please enter email and password"}), 400
+
+    settings = _settings()
+    try:
+        user = verify_password_user(settings.password_users_file, email, password)
+    except PasswordAuthError as exc:
+        return jsonify({"error": str(exc)}), 503
+
+    if not user:
+        return jsonify({"error": "Email login failed. Please use Zhihu login."}), 401
+
+    auth_state = _store_password_session(user)
+    return jsonify(
+        {
+            "authenticated": True,
+            "user": auth_state["user"],
+        }
+    )
+
+
 @api.get("/api/oauth/me")
 def oauth_me():
     oauth_state = session.get("oauth")
-    if not oauth_state:
+    password_state = session.get("password_auth")
+
+    if not oauth_state and not password_state:
         return jsonify({"authenticated": False}), 401
+
+    if password_state:
+        return jsonify(
+            {
+                "authenticated": True,
+                "provider": "password",
+                "user": password_state["user"],
+            }
+        )
 
     return jsonify(
         {
             "authenticated": True,
+            "provider": "zhihu",
             "user": oauth_state["user"],
             "expires_at": oauth_state["expires_at"],
         }
@@ -142,4 +190,5 @@ def oauth_me():
 @api.post("/api/oauth/logout")
 def oauth_logout():
     session.pop("oauth", None)
+    session.pop("password_auth", None)
     return jsonify({"ok": True})

@@ -3,7 +3,7 @@ import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import kanshan from "../assets/kanshan/kanshan.png";
 import zhihuIcon from "../assets/kanshan/zhihu_icon.png";
-import { beginZhihuOAuth, loginWithPassword } from "../services/auth";
+import { beginZhihuOAuth, loginWithBackendPassword } from "../services/auth";
 
 const bottomNav = [
   { id: "community", label: "社区广场", icon: Users },
@@ -14,12 +14,13 @@ const bottomNav = [
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("test@example.com");
-  const [password, setPassword] = useState("123456");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!email.trim() || !password.trim()) {
@@ -27,8 +28,17 @@ export function LoginPage() {
       return;
     }
 
-    loginWithPassword(email.trim(), rememberMe);
-    navigate("/", { replace: true });
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      await loginWithBackendPassword(email.trim(), password, rememberMe);
+      navigate("/", { replace: true });
+    } catch {
+      setError("邮箱登录失败，请直接使用知乎登录");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function handleZhihuLogin() {
@@ -65,7 +75,10 @@ export function LoginPage() {
               placeholder="请输入账号/邮箱/手机号"
               type="text"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setError("");
+              }}
             />
           </label>
 
@@ -76,7 +89,10 @@ export function LoginPage() {
               placeholder="请输入密码"
               type="password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError("");
+              }}
             />
             <Eye aria-hidden="true" className="input-tail-icon" />
           </label>
@@ -97,8 +113,8 @@ export function LoginPage() {
 
           {error ? <p className="form-error">{error}</p> : null}
 
-          <button className="primary-login" type="submit">
-            登录
+          <button className="primary-login" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "登录中" : "登录"}
           </button>
         </form>
 

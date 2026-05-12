@@ -12,16 +12,37 @@ export type DemoUser = {
 
 const AUTH_STORAGE_KEY = "zhihu_library_auth";
 
-export function loginWithPassword(email: string, remember: boolean): DemoUser {
+type PasswordLoginResponse = {
+  authenticated: boolean;
+  user?: {
+    email?: string;
+    fullname?: string;
+  };
+  error?: string;
+};
+
+export async function loginWithBackendPassword(
+  email: string,
+  password: string,
+  remember: boolean,
+): Promise<DemoUser> {
+  const response = await axios.post<PasswordLoginResponse>(
+    buildBackendUrl("/api/auth/password-login"),
+    { email, password },
+    { withCredentials: true },
+  );
+
+  if (!response.data.authenticated || !response.data.user) {
+    throw new Error(response.data.error || "邮箱登录失败，请直接使用知乎登录");
+  }
+
   const user: DemoUser = {
-    email,
-    name: "诗意的旅人",
+    email: response.data.user.email,
+    name: response.data.user.fullname || response.data.user.email || "诗意的旅人",
     provider: "demo",
   };
 
-  const storage = remember ? window.localStorage : window.sessionStorage;
-  storage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
-  return user;
+  return saveAuthenticatedUser(user, remember);
 }
 
 export function saveAuthenticatedUser(user: DemoUser, remember = true): DemoUser {
@@ -57,6 +78,7 @@ export function beginZhihuOAuth(): void {
 
 type OAuthMeResponse = {
   authenticated: boolean;
+  provider?: "password" | "zhihu";
   user?: {
     uid?: number;
     fullname?: string;
@@ -82,7 +104,7 @@ export async function fetchOAuthUser(): Promise<DemoUser | null> {
     name: user.fullname || "知乎用户",
     avatar: user.avatar_path,
     headline: user.headline,
-    provider: "zhihu",
+    provider: response.data.provider === "password" ? "demo" : "zhihu",
   };
 }
 

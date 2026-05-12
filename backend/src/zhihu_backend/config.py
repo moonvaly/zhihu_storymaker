@@ -26,6 +26,7 @@ class Settings:
     zhihu_authorize_url: str = "https://openapi.zhihu.com/authorize"
     zhihu_access_token_url: str = "https://openapi.zhihu.com/access_token"
     zhihu_user_url: str = "https://openapi.zhihu.com/user"
+    password_users_file: str = ""
     session_cookie_secure: bool = False
     session_cookie_samesite: str = "Lax"
 
@@ -35,6 +36,8 @@ class Settings:
         load_dotenv(env_path)
 
         frontend_base_url = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173")
+
+        default_users_file = str(env_path.parent / "auth_users.txt")
 
         return cls(
             secret_key=os.getenv("SECRET_KEY", "dev-only-change-me"),
@@ -55,6 +58,7 @@ class Settings:
                 "https://openapi.zhihu.com/access_token",
             ),
             zhihu_user_url=os.getenv("ZHIHU_USER_URL", "https://openapi.zhihu.com/user"),
+            password_users_file=os.getenv("PASSWORD_USERS_FILE", default_users_file),
             session_cookie_secure=_bool_env(os.getenv("SESSION_COOKIE_SECURE"), False),
             session_cookie_samesite=os.getenv("SESSION_COOKIE_SAMESITE", "Lax"),
         )
