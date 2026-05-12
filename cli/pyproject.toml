@@ -1,0 +1,25 @@
+[tool.poetry]
+name = "zhihu-cli"
+version = "0.1.0"
+description = "Python CLI and library for Zhihu Open APIs (Community, Data, OAuth)"
+authors = ["bruce <bruce@example.com>"]
+packages = [{include = "zhihu_cli"}]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+httpx = ">=0.27,<0.29"
+pydantic = ">=2.10"
+pydantic-settings = ">=2.7"
+typer = ">=0.12"
+rich = ">=13.9"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.3"
+pytest-httpx = ">=0.30"
+
+[tool.poetry.scripts]
+zhihu-cli = "zhihu_cli.main:app"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

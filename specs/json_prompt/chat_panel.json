@@ -1,0 +1,94 @@
+{
+  "style": "ultra detailed, cute 3D plush toy style chat interface screenshot, knowledge sharing light game UI",
+  "theme": "warm healing dialogue screen with the plush bard character, maintaining the cozy, literary social atmosphere",
+  "logo": {
+    "position": "top center",
+    "style": "small soft-textured plush-style logo, matching the game title '吟游诗人'",
+    "text": "吟游诗人"
+  },
+  "top_navigation_bar": {
+    "position": "top of the screen, spanning full width",
+    "background_style": "semi-transparent frosted beige panel with subtle felt texture, rounded corners, soft drop shadow, consistent with previous main interface design",
+    "left_elements": [
+      "back arrow icon (plush texture style, muted dark brown tone)",
+      "chat title text '与吟游诗人对话' in soft rounded font, muted dark brown tone"
+    ],
+    "center_elements": [
+      "game title logo: '吟游诗人' in elegant rounded art font, small size"
+    ],
+    "right_elements": [
+      "notification bell icon (small, plush texture style)",
+      "settings gear icon (minimalist, matching the cozy aesthetic)"
+    ]
+  },
+  "scene_layout": {
+    "position": "middle section of the screen, split into left and right parts",
+    "background_style": "soft pastoral study background in plush felt texture, warm beige + mint green base tones, with blurred bookshelves and faint green foliage, soft volumetric lighting, low saturation healing color grading"
+  },
+  "character_section": {
+    "position": "left half of the screen, centered vertically",
+    "character": {
+      "style": "the core plush bard dog character, white round body, large black nose, wearing black beret, red scarf, dark brown cloak, holding a small book in its paws, gentle expression, 3D felt plush texture, soft shadows and warm lighting",
+      "position": "centered in the left half, slightly forward to stand out, with a subtle soft glow around it"
+    },
+    "decorative_elements": [
+      "small floating musical note and book-shaped light particles drifting slowly around the character",
+      "a small wooden bookshelf behind the character, with a few stacked books and a potted plant"
+    ]
+  },
+  "chat_section": {
+    "position": "right half of the screen, taking up most of the vertical space above the input area",
+    "background_style": "semi-transparent frosted beige panel with subtle parchment texture, rounded corners, soft drop shadow, with a faint felt texture overlay",
+    "chat_bubbles": [
+      {
+        "sender": "吟游诗人",
+        "style": "left-aligned bubble, warm beige tone with plush texture, rounded corners, small felt texture border, text in soft dark brown font: '你好呀，今天想和我聊聊哪本书？'",
+        "position": "top of the chat area"
+      },
+      {
+        "sender": "用户",
+        "style": "right-aligned bubble, mint green tone with plush texture, rounded corners, small felt texture border, text in soft dark brown font: '我刚读了一本关于中世纪诗歌的书'",
+        "position": "below the first bubble, with a small gap"
+      }
+    ],
+    "scroll_indicator": "subtle thin scroll bar on the right edge of the chat panel, muted tone matching the UI"
+  },
+  "input_area": {
+    "position": "bottom of the screen, spanning the right half of the screen, directly below the chat section",
+    "background_style": "semi-transparent frosted beige panel, matching the chat panel style, rounded top corners",
+    "components": [
+      {
+        "type": "text_input_box",
+        "style": "large rounded-corner input box, frosted translucent texture, placeholder text '输入你的问题或分享...' in soft muted gray font, taking up most of the width",
+        "position": "left side of the input area"
+      },
+      {
+        "type": "attachment_buttons",
+        "buttons": [
+          {
+            "name": "upload_image",
+            "icon": "small plush-style camera/picture icon, warm brown tone, for uploading images"
+          },
+          {
+            "name": "upload_file",
+            "icon": "small plush-style document icon, cream tone, for uploading files/books"
+          }
+        ],
+        "position": "right side of the input area, next to the send button"
+      },
+      {
+        "type": "send_button",
+        "style": "small rounded-corner button, warm mint green tone with plush texture, text '发送' in soft white font, subtle soft glow when highlighted",
+        "position": "far right of the input area"
+      }
+    ]
+  },
+  "visual_features": [
+    "consistent 3D plush felt texture across all UI elements, character, and background",
+    "soft natural daylight with warm golden hour glow, gentle shadows and bokeh",
+    "low saturation healing color palette: warm beige + mint green base, with accents of black, red, and dark brown from the character",
+    "subtle floating particles: tiny book icons, musical notes, ink dots, and glowing light spots",
+    "soft matte blurred background elements, keeping focus on the character and chat interface",
+    "minimalist rounded UI design, no harsh edges, weak game sense, strong knowledge social leisure atmosphere"
+  ]
+}

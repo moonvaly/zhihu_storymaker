@@ -1,0 +1,91 @@
+{
+  "style": "ultra detailed, cute 3D plush toy style main interface screenshot, knowledge sharing light game UI",
+  "theme": "warm healing knowledge social light game main screen, centered on a whimsical plush-style map world",
+  "logo": {
+    "position": "top center",
+    "style": "small soft-textured plush-style logo, matching the game title '吟游诗人'",
+    "text": "吟游诗人"
+  },
+  "top_navigation_bar": {
+    "position": "top of the screen, spanning full width",
+    "background_style": "semi-transparent frosted beige panel with subtle felt texture, rounded corners, soft drop shadow",
+    "left_elements": [
+      "small profile icon of the plush bard dog character, with a circular frame",
+      "player's nickname text in soft rounded font, muted dark brown tone"
+    ],
+    "center_elements": [
+      "game title logo: '吟游诗人' in elegant rounded art font, small size"
+    ],
+    "right_elements": [
+      "notification bell icon (small, plush texture style)",
+      "mail icon (envelope shape, soft tone)",
+      "settings gear icon (minimalist, matching the cozy aesthetic)"
+    ]
+  },
+  "main_interface_map": {
+    "position": "center and lower half of the screen, occupying most of the view",
+    "background_style": "whimsical pastoral map world in plush felt texture, warm beige + mint green base tones, with rolling grassy hills, winding stone paths, small trees, and floating soft clouds, low saturation, healing color grading",
+    "core_elements": [
+      {
+        "name": "我的知识城堡",
+        "style": "whimsical small castle made of stacked books and plush blocks, warm brown and cream tones, topped with a soft glowing lantern, subtle plush texture details",
+        "position": "slightly left of center on the map, the largest and most detailed castle"
+      },
+      {
+        "name": "知识广场",
+        "style": "open round stone square with a central fountain made of stacked books, surrounded by small book-shaped stalls, warm light glowing from lanterns around the square",
+        "position": "center-right on the map, connected to '我的知识城堡' via a winding path"
+      },
+      {
+        "name": "好友城堡",
+        "style": "small cozy cottage-style castle with a red roof and a small heart-shaped flag, plush felt texture, next to a small flower garden",
+        "position": "upper right on the map, with a soft glowing heart particle effect around it"
+      },
+      {
+        "name": "圈子花园",
+        "style": "lush green garden filled with potted books, colorful plush flowers, and small stone benches, soft firefly-like light particles floating in the air",
+        "position": "lower right on the map, surrounded by soft green foliage"
+      }
+    ],
+    "decorative_map_details": [
+      "winding stone paths connecting all the locations, with small felt texture pebbles along the sides",
+      "small plush-style trees, bushes, and flowers scattered across the map",
+      "floating soft clouds with felt texture, slow-drifting in the background sky",
+      "gentle volumetric lighting, warm golden hour glow casting soft shadows on the plush map elements"
+    ]
+  },
+  "bottom_toolbar": {
+    "position": "bottom of the screen, spanning full width",
+    "background_style": "semi-transparent frosted beige panel, matching the top navigation bar style",
+    "icons": [
+      {
+        "name": "首页",
+        "style": "house-shaped icon, plush texture, mint green accent color, currently selected with a soft highlight glow"
+      },
+      {
+        "name": "背包",
+        "style": "small book bag icon, plush texture, warm brown tone"
+      },
+      {
+        "name": "任务",
+        "style": "scroll-shaped icon, plush texture, cream tone"
+      },
+      {
+        "name": "好友",
+        "style": "two small character silhouettes icon, plush texture, muted red tone"
+      },
+      {
+        "name": "我的",
+        "style": "small crown icon, plush texture, soft gold tone"
+      }
+    ]
+  },
+  "visual_features": [
+    "consistent 3D plush felt texture across all UI and map elements",
+    "soft natural daylight with warm golden hour glow, gentle shadows",
+    "low saturation healing color palette, warm beige + mint green base with accents of red, brown, and cream",
+    "subtle floating particles: tiny book icons, musical notes, ink dots, and glowing light spots",
+    "soft matte blurred background elements, keeping focus on the map and UI",
+    "minimalist rounded UI design, no harsh edges, weak game sense, strong knowledge social leisure atmosphere"
+  ]
+}

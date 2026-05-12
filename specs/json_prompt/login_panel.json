@@ -1,0 +1,36 @@
+{
+  "style": "ultra detailed, cute 3D plush toy style login UI interface screenshot, knowledge sharing light game aesthetic",
+  "theme": "warm healing knowledge social light game login screen, centered around a plush-style bard character",
+  "logo": {
+    "position": "top center",
+    "style": "elegant soft light 3D literary logo, minimalist rounded art font with subtle plush texture effect",
+    "text": "吟游诗人"
+  },
+  "environment": "quiet pastoral study courtyard at gentle morning light, soft mist floating, clusters of potted green plants, rustic wooden bookshelves filled with old books, a small stone table and bench, faint ink fragrance atmosphere, distant hazy green hills and quiet woodland background, soft bokeh blur",
+  "visual_features": [
+    "soft natural daylight with warm golden hour glow",
+    "light hazy volumetric mist",
+    "low saturation fresh literary texture with subtle felt/plush fabric grain",
+    "minimalist simple plant vine border decoration in matching soft tones",
+    "warm beige + mint green gentle color grading, with accents of black, red and dark brown from the character"
+  ],
+  "scene_elements": {
+    "foreground_center": "the core character: a cute, round white plush-style dog bard with a large black nose, wearing a black beret, red scarf, and dark brown cloak, standing relaxed and holding an open brown book in its paws, gentle and calm expression, 3D felt plush texture, soft shadows and warm lighting",
+    "foreground_right": "delicate potted green plants and a small vintage desk lamp with soft warm light, adding cozy study atmosphere",
+    "background_details": "small floating literary-themed particles like faint ink dots, tiny book icons, and soft glowing musical notes drifting slowly"
+  },
+  "ui_layout": {
+    "position": "middle and bottom of the screen, layered softly in front of the background and character",
+    "components": {
+      "login_input_box": "simple frosted translucent literary-style account and password input boxes, rounded corners, soft felt texture border accents, no exaggerated game carving",
+      "login_button": "soft matte texture login confirm button, warm beige or light brown tone with a subtle plush fabric effect, simple text design without fancy special effects, matching the character's cozy style",
+      "menu_options": "lightweight text menu options: Community Square, Knowledge Circle, Personal Space, Settings & Privacy, using elegant rounded plain font in soft dark brown or black tone"
+    },
+    "decorative_elements": [
+      "simple plant vine faint line border in muted green tone",
+      "light parchment faint texture background overlay, with subtle felt fabric grain",
+      "slow floating tiny ink particles, petal fragments, and mini book-shaped light spots",
+      "soft matte blurred background, weak game sense, strong knowledge social leisure atmosphere, unified with the plush character's warm, healing visual language"
+    ]
+  }
+}
