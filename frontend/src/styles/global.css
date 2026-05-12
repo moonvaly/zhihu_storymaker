@@ -539,6 +539,16 @@ button {
   color: #3c8a63;
 }
 
+.callback-panel > svg.spin-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .callback-panel h1 {
   margin: 14px 0 10px;
   color: #5c3b20;

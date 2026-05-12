@@ -1,0 +1,20 @@
+[tool.poetry]
+name = "zhihu-library-backend"
+version = "0.1.0"
+description = "Flask API backend for Zhihu Library OAuth integration"
+authors = ["bruce <bruce@example.com>"]
+packages = [{ include = "zhihu_backend", from = "src" }]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+flask = ">=3.0,<4.0"
+flask-cors = ">=4.0,<7.0"
+python-dotenv = ">=1.0,<2.0"
+requests = ">=2.32,<3.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.3"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

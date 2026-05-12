@@ -2,7 +2,7 @@ import { Bell, Crown, Home, LogOut, Mail, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import mapImage from "../assets/map/map.jpg";
-import { DemoUser, getCurrentUser, logout } from "../services/auth";
+import { DemoUser, getCurrentUser, logout, logoutOAuthSession } from "../services/auth";
 
 const navItems = [
   { id: "home", label: "首页", icon: Home },
@@ -25,7 +25,12 @@ export function HomePage() {
     setUser(currentUser);
   }, [navigate]);
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      await logoutOAuthSession();
+    } catch {
+      // Local logout should still work if the backend is unavailable.
+    }
     logout();
     navigate("/login", { replace: true });
   }

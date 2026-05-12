@@ -20,6 +20,7 @@ vite.config.d.ts
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.venv/
 
 # Logs
 *.log

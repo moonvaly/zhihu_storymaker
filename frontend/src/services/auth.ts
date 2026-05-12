@@ -1,11 +1,13 @@
 import axios from "axios";
-import { buildZhihuAuthorizeUrl, zhihuOAuthConfig } from "../config/oauth";
+import { buildBackendUrl } from "../config/oauth";
 
 export type DemoUser = {
-  email: string;
+  email?: string;
   name: string;
   avatar?: string;
   provider: "demo" | "zhihu";
+  uid?: number;
+  headline?: string;
 };
 
 const AUTH_STORAGE_KEY = "zhihu_library_auth";
@@ -17,6 +19,12 @@ export function loginWithPassword(email: string, remember: boolean): DemoUser {
     provider: "demo",
   };
 
+  const storage = remember ? window.localStorage : window.sessionStorage;
+  storage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+  return user;
+}
+
+export function saveAuthenticatedUser(user: DemoUser, remember = true): DemoUser {
   const storage = remember ? window.localStorage : window.sessionStorage;
   storage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
   return user;
@@ -44,21 +52,42 @@ export function logout(): void {
 }
 
 export function beginZhihuOAuth(): void {
-  window.location.assign(buildZhihuAuthorizeUrl());
+  window.location.assign(buildBackendUrl("/api/oauth/authorize"));
 }
 
-export async function validateZhihuOAuthConfig(): Promise<boolean> {
-  if (!zhihuOAuthConfig.appId) {
-    return false;
-  }
+type OAuthMeResponse = {
+  authenticated: boolean;
+  user?: {
+    uid?: number;
+    fullname?: string;
+    headline?: string;
+    avatar_path?: string;
+    email?: string;
+  };
+};
 
-  await axios.get(zhihuOAuthConfig.authorizeUrl, {
-    params: {
-      app_id: zhihuOAuthConfig.appId,
-      redirect_uri: zhihuOAuthConfig.redirectUri,
-      response_type: "code",
-    },
+export async function fetchOAuthUser(): Promise<DemoUser | null> {
+  const response = await axios.get<OAuthMeResponse>(buildBackendUrl("/api/oauth/me"), {
+    withCredentials: true,
   });
 
-  return true;
+  if (!response.data.authenticated || !response.data.user) {
+    return null;
+  }
+
+  const user = response.data.user;
+  return {
+    uid: user.uid,
+    email: user.email,
+    name: user.fullname || "知乎用户",
+    avatar: user.avatar_path,
+    headline: user.headline,
+    provider: "zhihu",
+  };
+}
+
+export async function logoutOAuthSession(): Promise<void> {
+  await axios.post(buildBackendUrl("/api/oauth/logout"), undefined, {
+    withCredentials: true,
+  });
 }
