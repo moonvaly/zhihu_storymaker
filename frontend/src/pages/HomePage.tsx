@@ -35,6 +35,14 @@ export function HomePage() {
     navigate("/login", { replace: true });
   }
 
+  function enterArea(area: "knowledge-castle" | "knowledge-square" | "friend-castle" | "circle-garden") {
+    if (area === "knowledge-square") {
+      navigate("/stories");
+      return;
+    }
+    navigate(`/chat?scene=${area}`);
+  }
+
   if (!user) {
     return null;
   }
@@ -62,16 +70,16 @@ export function HomePage() {
 
       <section className="map-stage">
         <img src={mapImage} alt="知识地图" />
-        <button className="map-hotspot castle" type="button">
+        <button className="map-hotspot castle" type="button" onClick={() => enterArea("knowledge-castle")}>
           我的知识城堡
         </button>
-        <button className="map-hotspot square" type="button">
+        <button className="map-hotspot square" type="button" onClick={() => enterArea("knowledge-square")}>
           知识广场
         </button>
-        <button className="map-hotspot friends" type="button">
+        <button className="map-hotspot friends" type="button" onClick={() => enterArea("friend-castle")}>
           好友城堡
         </button>
-        <button className="map-hotspot garden" type="button">
+        <button className="map-hotspot garden" type="button" onClick={() => enterArea("circle-garden")}>
           圈子花园
         </button>
       </section>

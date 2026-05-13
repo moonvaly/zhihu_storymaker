@@ -20,6 +20,9 @@ def settings(tmp_path):
         zhihu_access_token_url="https://openapi.zhihu.com/access_token",
         zhihu_user_url="https://openapi.zhihu.com/user",
         password_users_file=str(users_file),
+        community_app_key="community-key",
+        community_app_secret="community-secret",
+        story_game_base_url="http://story-game.test",
     )
 
 
@@ -222,3 +225,174 @@ def test_logout_clears_session(client):
     assert response.status_code == 200
     assert response.get_json() == {"ok": True}
     assert client.get("/api/oauth/me").status_code == 401
+
+
+def login_test_user(client):
+    client.post(
+        "/api/auth/password-login",
+        json={"email": "test@example.com", "password": "123456"},
+    )
+
+
+def test_stories_requires_auth(client):
+    response = client.get("/api/stories")
+
+    assert response.status_code == 401
+
+
+def test_stories_returns_story_list(client, monkeypatch):
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {
+                "status": 0,
+                "data": [
+                    {
+                        "work_id": "1001",
+                        "title": "故事一",
+                        "artwork": "https://example.com/art.jpg",
+                        "tab_artwork": "",
+                        "description": "简介",
+                        "labels": ["悬疑"],
+                    }
+                ],
+            }
+
+    def fake_get(url, headers, timeout):
+        assert url == "https://openapi.zhihu.com/openapi/hackathon_story/list"
+        assert headers["X-App-Key"] == "community-key"
+        assert timeout == 20
+        return FakeResponse()
+
+    login_test_user(client)
+    monkeypatch.setattr("zhihu_backend.chat_gateway.requests.get", fake_get)
+
+    response = client.get("/api/stories")
+
+    assert response.status_code == 200
+    assert response.get_json()["stories"] == [
+        {
+            "work_id": "1001",
+            "title": "故事一",
+            "artwork": "https://example.com/art.jpg",
+            "tab_artwork": "",
+            "description": "简介",
+            "labels": ["悬疑"],
+        }
+    ]
+
+
+def test_chat_message_mock_reply(client):
+    login_test_user(client)
+
+    response = client.post(
+        "/api/chat/message",
+        json={"scene": "knowledge-castle", "message": "帮我总结"},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["scene"] == "knowledge-castle"
+    assert body["intent"] == "mock"
+    assert "帮我总结" in body["reply"]
+    assert body["suggestions"]
+
+
+def test_chat_message_rejects_invalid_scene(client):
+    login_test_user(client)
+
+    response = client.post("/api/chat/message", json={"scene": "bad", "message": "hello"})
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "Unsupported chat scene"
+
+
+def test_story_start_creates_game(client, monkeypatch):
+    class FakeStoryGameClient:
+        def __init__(self, base_url):
+            assert base_url == "http://story-game.test"
+
+        def create_game(self, work_id):
+            assert work_id == "1001"
+            return {
+                "game_id": "game-1",
+                "attribution": "改编自故事",
+                "initial_scene": {
+                    "scene_id": "start",
+                    "content": "你醒来了。",
+                    "choices": [{"choice_id": "c1", "text": "出门"}],
+                },
+            }
+
+    login_test_user(client)
+    monkeypatch.setattr("zhihu_backend.routes.StoryGameClient", FakeStoryGameClient)
+
+    response = client.post("/api/chat/story/start", json={"work_id": "1001"})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["game_id"] == "game-1"
+    assert body["messages"] == [{"role": "assistant", "content": "你醒来了。"}]
+    assert body["choices"] == [{"choice_id": "c1", "text": "出门"}]
+
+
+def test_story_start_reuses_existing_game(client, monkeypatch):
+    class FakeStoryGameClient:
+        def __init__(self, base_url):
+            pass
+
+        def get_game(self, game_id):
+            assert game_id == "game-1"
+            return {
+                "game_id": "game-1",
+                "attribution": "改编自故事",
+                "current_scene": {
+                    "scene_id": "start",
+                    "content": "旧场景",
+                    "choices": [{"choice_id": "c1", "text": "继续"}],
+                },
+            }
+
+        def get_conversations(self, game_id):
+            return {"messages": [{"role": "system", "content": "旧场景"}]}
+
+    login_test_user(client)
+    with client.session_transaction() as flask_session:
+        flask_session["story_games"] = {"1001": "game-1"}
+    monkeypatch.setattr("zhihu_backend.routes.StoryGameClient", FakeStoryGameClient)
+
+    response = client.post("/api/chat/story/start", json={"work_id": "1001"})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["game_id"] == "game-1"
+    assert body["messages"] == [{"role": "assistant", "content": "旧场景"}]
+
+
+def test_story_interact_forwards_to_story_game(client, monkeypatch):
+    class FakeStoryGameClient:
+        def __init__(self, base_url):
+            pass
+
+        def interact(self, game_id, *, user_input=None, choice_id=None):
+            assert game_id == "game-1"
+            assert choice_id == "c1"
+            return {
+                "narrative": "你走出门。",
+                "choices": [{"choice_id": "c2", "text": "继续"}],
+                "is_ending": False,
+            }
+
+    login_test_user(client)
+    monkeypatch.setattr("zhihu_backend.routes.StoryGameClient", FakeStoryGameClient)
+
+    response = client.post(
+        "/api/chat/story/interact",
+        json={"game_id": "game-1", "choice_id": "c1"},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["messages"] == [{"role": "assistant", "content": "你走出门。"}]
+    assert body["choices"] == [{"choice_id": "c2", "text": "继续"}]

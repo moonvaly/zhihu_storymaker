@@ -6,6 +6,16 @@ from urllib.parse import urlencode
 from flask import Blueprint, current_app, jsonify, redirect, request, session
 
 from .config import Settings
+from .chat_gateway import (
+    ChatGatewayError,
+    StoryGameClient,
+    get_story_list,
+    mock_chat_reply,
+    normalize_story_game,
+    normalize_story_interaction,
+    normalize_story_start,
+    require_authenticated,
+)
 from .oauth_client import OAuthError, ZhihuOAuthClient
 from .password_auth import PasswordAuthError, verify_password_user
 
@@ -158,6 +168,90 @@ def password_login():
             "user": auth_state["user"],
         }
     )
+
+
+@api.get("/api/stories")
+def stories():
+    try:
+        require_authenticated(session)
+        story_items = get_story_list(_settings())
+    except ChatGatewayError as exc:
+        return jsonify({"error": exc.message, "authenticated": False}), exc.status_code
+
+    return jsonify({"stories": story_items})
+
+
+@api.post("/api/chat/message")
+def chat_message():
+    payload = request.get_json(silent=True) or {}
+    scene = str(payload.get("scene") or "")
+    message = str(payload.get("message") or "")
+
+    try:
+        require_authenticated(session)
+        result = mock_chat_reply(scene, message)
+    except ChatGatewayError as exc:
+        return jsonify({"error": exc.message, "authenticated": exc.status_code != 401}), exc.status_code
+
+    return jsonify(result)
+
+
+@api.post("/api/chat/story/start")
+def chat_story_start():
+    payload = request.get_json(silent=True) or {}
+    work_id = str(payload.get("work_id") or "").strip()
+    if not work_id:
+        return jsonify({"error": "work_id is required"}), 400
+
+    try:
+        require_authenticated(session)
+        settings = _settings()
+        story_games = session.setdefault("story_games", {})
+        game_id = story_games.get(work_id)
+        client = StoryGameClient(settings.story_game_base_url)
+
+        if game_id:
+            info = client.get_game(game_id)
+            conversations = client.get_conversations(game_id)
+            result = normalize_story_game(info, conversations, work_id)
+        else:
+            created = client.create_game(work_id)
+            game_id = created.get("game_id")
+            if game_id:
+                story_games[work_id] = game_id
+                session["story_games"] = story_games
+            result = normalize_story_start(created, work_id)
+    except ChatGatewayError as exc:
+        return jsonify({"error": exc.message, "authenticated": exc.status_code != 401}), exc.status_code
+
+    return jsonify(result)
+
+
+@api.post("/api/chat/story/interact")
+def chat_story_interact():
+    payload = request.get_json(silent=True) or {}
+    game_id = str(payload.get("game_id") or "").strip()
+    user_input = str(payload.get("input") or "").strip()
+    choice_id = str(payload.get("choice_id") or "").strip()
+
+    if not game_id:
+        return jsonify({"error": "game_id is required"}), 400
+    if not user_input and not choice_id:
+        return jsonify({"error": "input or choice_id is required"}), 400
+
+    try:
+        require_authenticated(session)
+        client = StoryGameClient(_settings().story_game_base_url)
+        interaction = client.interact(
+            game_id,
+            user_input=user_input or None,
+            choice_id=choice_id or None,
+        )
+        result = normalize_story_interaction(game_id, interaction)
+    except ChatGatewayError as exc:
+        return jsonify({"error": exc.message, "authenticated": exc.status_code != 401}), exc.status_code
+
+    return jsonify(result)
 
 
 @api.get("/api/oauth/me")

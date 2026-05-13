@@ -1,9 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom";
+import { ChatPage } from "./pages/ChatPage";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
 import { OAuthCallbackPage } from "./pages/OAuthCallbackPage";
+import { StoriesPage } from "./pages/StoriesPage";
 import "./styles/global.css";
 
 const router = createBrowserRouter([
@@ -18,6 +20,14 @@ const router = createBrowserRouter([
   {
     path: "/oauth/callback",
     element: <OAuthCallbackPage />,
+  },
+  {
+    path: "/stories",
+    element: <StoriesPage />,
+  },
+  {
+    path: "/chat",
+    element: <ChatPage />,
   },
   {
     path: "*",

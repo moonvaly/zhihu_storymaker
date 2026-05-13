@@ -27,6 +27,10 @@ class Settings:
     zhihu_access_token_url: str = "https://openapi.zhihu.com/access_token"
     zhihu_user_url: str = "https://openapi.zhihu.com/user"
     password_users_file: str = ""
+    community_app_key: str = ""
+    community_app_secret: str = ""
+    story_game_base_url: str = "http://127.0.0.1:5060"
+    chat_mock_mode: bool = True
     session_cookie_secure: bool = False
     session_cookie_samesite: str = "Lax"
 
@@ -39,10 +43,13 @@ class Settings:
 
         default_users_file = str(env_path.parent / "auth_users.txt")
 
+        zhihu_app_id = os.getenv("ZHIHU_APP_ID", os.getenv("app_key", ""))
+        zhihu_app_key = os.getenv("ZHIHU_APP_KEY", os.getenv("app_secret", ""))
+
         return cls(
             secret_key=os.getenv("SECRET_KEY", "dev-only-change-me"),
-            zhihu_app_id=os.getenv("ZHIHU_APP_ID", os.getenv("app_key", "")),
-            zhihu_app_key=os.getenv("ZHIHU_APP_KEY", os.getenv("app_secret", "")),
+            zhihu_app_id=zhihu_app_id,
+            zhihu_app_key=zhihu_app_key,
             zhihu_redirect_uri=os.getenv(
                 "ZHIHU_REDIRECT_URI",
                 "http://localhost:5050/api/oauth/callback",
@@ -59,6 +66,16 @@ class Settings:
             ),
             zhihu_user_url=os.getenv("ZHIHU_USER_URL", "https://openapi.zhihu.com/user"),
             password_users_file=os.getenv("PASSWORD_USERS_FILE", default_users_file),
+            community_app_key=os.getenv("COMMUNITY_APP_KEY", os.getenv("app_key", zhihu_app_id)),
+            community_app_secret=os.getenv(
+                "COMMUNITY_APP_SECRET",
+                os.getenv("app_secret", zhihu_app_key),
+            ),
+            story_game_base_url=os.getenv(
+                "STORY_GAME_BASE_URL",
+                "http://127.0.0.1:5060",
+            ).rstrip("/"),
+            chat_mock_mode=_bool_env(os.getenv("CHAT_MOCK_MODE"), True),
             session_cookie_secure=_bool_env(os.getenv("SESSION_COOKIE_SECURE"), False),
             session_cookie_samesite=os.getenv("SESSION_COOKIE_SAMESITE", "Lax"),
         )
