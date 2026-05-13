@@ -1,4 +1,5 @@
-import { ArrowLeft, Loader2, Send } from "lucide-react";
+import { ArrowLeft, Loader2, RotateCcw, Send } from "lucide-react";
+import axios from "axios";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import chatLogo from "../assets/kanshan/kanshan.png";
@@ -7,11 +8,19 @@ import {
   ChatScene,
   interactStoryGame,
   isChatScene,
+  restartStoryGame,
   sceneCopy,
   sendChatMessage,
   startStoryGame,
   StoryChoice,
 } from "../services/chat";
+
+function apiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError<{ error?: string }>(error)) {
+    return error.response?.data?.error || fallback;
+  }
+  return fallback;
+}
 
 export function ChatPage() {
   const navigate = useNavigate();
@@ -62,9 +71,9 @@ export function ChatPage() {
         setGameId(result.game_id);
         setMessages(result.messages.length ? result.messages : [initialMessage]);
         setChoices(result.choices || []);
-      } catch {
+      } catch (caught) {
         if (active) {
-          setError("故事游戏暂时无法启动，请稍后再试。");
+          setError(apiErrorMessage(caught, "故事游戏暂时无法启动，请稍后再试。"));
           setMessages([initialMessage]);
         }
       } finally {
@@ -83,6 +92,9 @@ export function ChatPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isStoryScene) {
+      return;
+    }
     const text = input.trim();
     if (!text || isLoading) {
       return;
@@ -106,8 +118,10 @@ export function ChatPage() {
         const result = await sendChatMessage(scene, text);
         setMessages((current) => [...current, { role: "assistant", content: result.reply }]);
       }
-    } catch {
-      setError(isStoryScene ? "故事交互失败，请稍后再试。" : "消息发送失败，请稍后再试。");
+    } catch (caught) {
+      setError(
+        apiErrorMessage(caught, isStoryScene ? "故事交互失败，请稍后再试。" : "消息发送失败，请稍后再试。"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -127,8 +141,29 @@ export function ChatPage() {
       const result = await interactStoryGame(gameId, { choice_id: choice.choice_id });
       setChoices(result.choices || []);
       setMessages((current) => [...current, ...result.messages]);
-    } catch {
-      setError("选项交互失败，请稍后再试。");
+    } catch (caught) {
+      setError(apiErrorMessage(caught, "选项交互失败，请稍后再试。"));
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleRestart() {
+    if (!isStoryScene || !gameId || !workId || isLoading) {
+      return;
+    }
+
+    setError("");
+    setChoices([]);
+    setIsLoading(true);
+
+    try {
+      const result = await restartStoryGame(gameId, workId);
+      setGameId(result.game_id);
+      setMessages(result.messages.length ? result.messages : [initialMessage]);
+      setChoices(result.choices || []);
+    } catch (caught) {
+      setError(apiErrorMessage(caught, "故事重新开始失败，请稍后再试。"));
     } finally {
       setIsLoading(false);
     }
@@ -141,7 +176,13 @@ export function ChatPage() {
           <ArrowLeft />
         </button>
         <h1>{copy.title}</h1>
-        <span />
+        {isStoryScene ? (
+          <button type="button" onClick={handleRestart} disabled={!gameId || isLoading} aria-label="重新开始">
+            <RotateCcw />
+          </button>
+        ) : (
+          <span />
+        )}
       </header>
 
       <section className="chat-layout">
@@ -201,8 +242,9 @@ export function ChatPage() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder={copy.placeholder}
+              disabled={isStoryScene}
             />
-            <button type="submit" disabled={isLoading || !input.trim()} aria-label="发送">
+            <button type="submit" disabled={isStoryScene || isLoading || !input.trim()} aria-label="发送">
               <Send />
             </button>
           </form>

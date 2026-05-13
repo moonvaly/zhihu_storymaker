@@ -168,63 +168,6 @@ def mock_chat_reply(scene: str, message: str) -> dict[str, Any]:
     }
 
 
-class StoryGameClient:
-    def __init__(self, base_url: str, timeout: float = 60.0):
-        self.base_url = base_url.rstrip("/")
-        self.timeout = timeout
-
-    def create_game(self, work_id: str) -> dict[str, Any]:
-        return self._request("POST", "/api/games", json={"work_id": work_id}, expected=(201,))
-
-    def get_game(self, game_id: str) -> dict[str, Any]:
-        return self._request("GET", f"/api/games/{game_id}", expected=(200,))
-
-    def get_conversations(self, game_id: str) -> dict[str, Any]:
-        return self._request("GET", f"/api/games/{game_id}/conversations", expected=(200,))
-
-    def interact(
-        self,
-        game_id: str,
-        *,
-        user_input: str | None = None,
-        choice_id: str | None = None,
-    ) -> dict[str, Any]:
-        payload: dict[str, Any] = {}
-        if user_input:
-            payload["input"] = user_input
-        if choice_id:
-            payload["choice_id"] = choice_id
-        return self._request("POST", f"/api/games/{game_id}/interact", json=payload, expected=(200,))
-
-    def _request(
-        self,
-        method: str,
-        path: str,
-        *,
-        json: dict[str, Any] | None = None,
-        expected: tuple[int, ...],
-    ) -> dict[str, Any]:
-        try:
-            response = requests.request(
-                method,
-                f"{self.base_url}{path}",
-                json=json,
-                timeout=self.timeout,
-            )
-        except requests.RequestException as exc:
-            raise ChatGatewayError("Story game service is unavailable", status_code=502) from exc
-
-        data = response.json() if response.content else {}
-        if response.status_code not in expected:
-            message = data.get("error") if isinstance(data, dict) else None
-            raise ChatGatewayError(message or "Story game service error", status_code=502)
-
-        if not isinstance(data, dict):
-            raise ChatGatewayError("Invalid story game response", status_code=502)
-
-        return data
-
-
 def normalize_story_start(result: dict[str, Any], work_id: str) -> dict[str, Any]:
     initial_scene = result.get("initial_scene") or result.get("current_scene") or {}
     messages = [

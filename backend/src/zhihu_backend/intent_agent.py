@@ -114,6 +114,9 @@ class IntentLLMClient:
         if not self.api_key or not self.api_base:
             raise ChatGatewayError("LLM API is not configured", status_code=503)
 
+        if _uses_anthropic_messages_api(self.api_base):
+            return self._anthropic_messages_completion(messages)
+
         try:
             response = requests.post(
                 _chat_completions_url(self.api_base),
@@ -132,6 +135,35 @@ class IntentLLMClient:
             error = data.get("error") if isinstance(data.get("error"), dict) else {}
             raise ChatGatewayError(error.get("message", "LLM request failed"), status_code=502)
         return data
+
+    def _anthropic_messages_completion(self, messages: list[dict[str, str]]) -> dict[str, Any]:
+        system, user_messages = _split_anthropic_messages(messages)
+        try:
+            response = requests.post(
+                _anthropic_messages_url(self.api_base),
+                headers={
+                    "Content-Type": "application/json",
+                    "x-api-key": self.api_key,
+                    "anthropic-version": "2023-06-01",
+                },
+                json={
+                    "model": self.model,
+                    "max_tokens": 40960,
+                    "messages": user_messages,
+                    **({"system": system} if system else {}),
+                },
+                timeout=self.timeout,
+            )
+            data = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            raise ChatGatewayError("LLM request failed", status_code=502) from exc
+
+        if response.status_code >= 400 or data.get("error"):
+            error = data.get("error") if isinstance(data.get("error"), dict) else {}
+            raise ChatGatewayError(error.get("message", "LLM request failed"), status_code=502)
+
+        text = _extract_anthropic_text(data)
+        return {"choices": [{"message": {"content": text}}]}
 
 
 class ZhihuCommunityApi:
@@ -289,6 +321,49 @@ def _chat_completions_url(api_base: str) -> str:
     if base.endswith("/chat/completions"):
         return base
     return f"{base}/chat/completions"
+
+
+def _uses_anthropic_messages_api(api_base: str) -> bool:
+    base = api_base.rstrip("/")
+    return base.endswith("/messages") or base.endswith("/coding/v1")
+
+
+def _anthropic_messages_url(api_base: str) -> str:
+    base = api_base.rstrip("/")
+    if base.endswith("/messages"):
+        return base
+    return f"{base}/messages"
+
+
+def _split_anthropic_messages(messages: list[dict[str, str]]) -> tuple[str, list[dict[str, str]]]:
+    system_parts: list[str] = []
+    user_messages: list[dict[str, str]] = []
+    for message in messages:
+        role = message.get("role", "user")
+        content = str(message.get("content", ""))
+        if role == "system":
+            system_parts.append(content)
+        elif role in {"user", "assistant"}:
+            user_messages.append({"role": role, "content": content})
+        else:
+            user_messages.append({"role": "user", "content": content})
+
+    if not user_messages:
+        user_messages.append({"role": "user", "content": ""})
+
+    return "\n\n".join(part for part in system_parts if part), user_messages
+
+
+def _extract_anthropic_text(data: dict[str, Any]) -> str:
+    blocks = data.get("content")
+    if not isinstance(blocks, list):
+        return ""
+
+    parts = []
+    for block in blocks:
+        if isinstance(block, dict) and block.get("type", "text") == "text":
+            parts.append(str(block.get("text", "")))
+    return "".join(parts)
 
 
 def _fallback_plan(scene: str, message: str) -> dict[str, Any]:

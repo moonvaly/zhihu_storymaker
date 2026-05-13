@@ -1,0 +1,22 @@
+{
+  "game_id": "1c235cb5",
+  "current_scene_id": "1c235cb5_scene_7",
+  "player_name": "",
+  "history_scenes": [
+    "1c235cb5_scene_start",
+    "1c235cb5_scene_2",
+    "1c235cb5_scene_5",
+    "1c235cb5_scene_6",
+    "1c235cb5_scene_7"
+  ],
+  "flags": {
+    "好感度": 70,
+    "李斯敌意": 70,
+    "秦始皇信任": 85,
+    "赵高警觉": 5,
+    "秦始皇好感度": 75,
+    "史书已出示": true,
+    "秦始皇知天命": true
+  },
+  "updated_at": "2026-05-13T14:16:28.851106+00:00"
+}

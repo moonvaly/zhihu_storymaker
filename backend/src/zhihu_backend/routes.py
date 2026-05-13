@@ -8,7 +8,6 @@ from flask import Blueprint, current_app, jsonify, redirect, request, session
 from .config import Settings
 from .chat_gateway import (
     ChatGatewayError,
-    StoryGameClient,
     get_story_list,
     mock_chat_reply,
     normalize_story_game,
@@ -19,6 +18,7 @@ from .chat_gateway import (
 from .intent_agent import run_intent_agent
 from .oauth_client import OAuthError, ZhihuOAuthClient
 from .password_auth import PasswordAuthError, verify_password_user
+from .story_game_service import StoryGameService
 
 api = Blueprint("api", __name__)
 
@@ -60,6 +60,22 @@ def _store_password_session(user: dict) -> dict:
     }
     session.permanent = False
     return session["password_auth"]
+
+
+def _story_user_key() -> str:
+    password_state = session.get("password_auth") or {}
+    password_user = password_state.get("user") or {}
+    email = str(password_user.get("email") or "").strip().lower()
+    if email:
+        return f"password:{email}"
+
+    oauth_state = session.get("oauth") or {}
+    oauth_user = oauth_state.get("user") or {}
+    uid = oauth_user.get("uid") or oauth_user.get("id") or oauth_user.get("url_token")
+    if uid:
+        return f"zhihu:{uid}"
+
+    raise ChatGatewayError("Authentication required", status_code=401)
 
 
 def _complete_oauth_exchange(code: str) -> dict:
@@ -212,20 +228,50 @@ def chat_story_start():
         require_authenticated(session)
         settings = _settings()
         story_games = session.setdefault("story_games", {})
+        user_key = _story_user_key()
         game_id = story_games.get(work_id)
-        client = StoryGameClient(settings.story_game_base_url)
+        service = StoryGameService(settings)
 
         if game_id:
-            info = client.get_game(game_id)
-            conversations = client.get_conversations(game_id)
-            result = normalize_story_game(info, conversations, work_id)
-        else:
-            created = client.create_game(work_id)
-            game_id = created.get("game_id")
+            try:
+                info = service.get_user_game(game_id, user_key)
+                conversations = service.get_user_conversations(game_id, user_key)
+                result = normalize_story_game(info, conversations, work_id)
+            except ChatGatewayError as exc:
+                if exc.status_code != 404:
+                    raise
+                story_games.pop(work_id, None)
+                game_id = None
+
+        if not game_id:
+            info = service.start_user_game(work_id, user_key)
+            conversations = service.get_user_conversations(info["game_id"], user_key)
+            game_id = info.get("game_id")
             if game_id:
                 story_games[work_id] = game_id
                 session["story_games"] = story_games
-            result = normalize_story_start(created, work_id)
+            result = normalize_story_game(info, conversations, work_id)
+    except ChatGatewayError as exc:
+        return jsonify({"error": exc.message, "authenticated": exc.status_code != 401}), exc.status_code
+
+    return jsonify(result)
+
+
+@api.post("/api/chat/story/restart")
+def chat_story_restart():
+    payload = request.get_json(silent=True) or {}
+    game_id = str(payload.get("game_id") or "").strip()
+    work_id = str(payload.get("work_id") or "").strip()
+    if not game_id:
+        return jsonify({"error": "game_id is required"}), 400
+
+    try:
+        require_authenticated(session)
+        user_key = _story_user_key()
+        service = StoryGameService(_settings())
+        info = service.reset_user_game(game_id, user_key)
+        conversations = service.get_user_conversations(game_id, user_key)
+        result = normalize_story_game(info, conversations, work_id or str(info.get("metadata", {}).get("work_id", "")))
     except ChatGatewayError as exc:
         return jsonify({"error": exc.message, "authenticated": exc.status_code != 401}), exc.status_code
 
@@ -246,9 +292,11 @@ def chat_story_interact():
 
     try:
         require_authenticated(session)
-        client = StoryGameClient(_settings().story_game_base_url)
-        interaction = client.interact(
+        user_key = _story_user_key()
+        service = StoryGameService(_settings())
+        interaction = service.interact(
             game_id,
+            user_key=user_key,
             user_input=user_input or None,
             choice_id=choice_id or None,
         )

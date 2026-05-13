@@ -1,0 +1,38 @@
+{
+  "game_id": "3627dc7b",
+  "current_scene_id": "3627dc7b_scene_immolation",
+  "player_name": "",
+  "history_scenes": [
+    "3627dc7b_scene_start",
+    "3627dc7b_scene_observation",
+    "3627dc7b_scene_feast",
+    "3627dc7b_scene_struggle",
+    "3627dc7b_scene_behind_monkey",
+    "3627dc7b_scene_egg_chamber",
+    "3627dc7b_scene_heart_reveal",
+    "3627dc7b_scene_fall",
+    "3627dc7b_scene_black_sea",
+    "3627dc7b_scene_cocoon",
+    "3627dc7b_scene_immolation"
+  ],
+  "flags": {
+    "master_trusted": false,
+    "second_brother_trusted": true,
+    "demon_meat_in_mouth": false,
+    "escape_plan_known": true,
+    "egg_destroyed": true,
+    "master_true_form_seen": true,
+    "infection_acknowledged": true,
+    "infection_confronted": true,
+    "tentacle_expelled_attempt": true,
+    "second_brother_pushed": true,
+    "scroll_cocoon_formed": true,
+    "dragon_bone_being_rewritten": true,
+    "water_avoidance_charm_seen": true,
+    "dragon_fire_ignited": true,
+    "scroll_cocoon_burning": true,
+    "dragon_body_dying": true,
+    "water_avoidance_charm_activated": true
+  },
+  "updated_at": "2026-05-13T11:59:11.022067+00:00"
+}

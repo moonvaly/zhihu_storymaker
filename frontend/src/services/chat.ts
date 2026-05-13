@@ -49,10 +49,10 @@ export const sceneCopy: Record<ChatScene, { title: string; intro: string; placeh
     examples: ["看看知乎热榜前 10 条", "在知乎搜索 AI Agent", "直答：怎么做一个交互式故事游戏"],
   },
   "knowledge-square": {
-    title: "知识广场",
+    title: "交互故事",
     intro: "选择故事后，吟游诗人会把它改编成可交互的文字冒险。",
-    placeholder: "输入你的行动，或点击下方选项...",
-    examples: ["点击下方选项推进剧情", "输入你想采取的行动", "让吟游诗人继续讲述当前场景"],
+    placeholder: "请选择下方选项推进剧情...",
+    examples: ["点击下方选项推进剧情", "每个选择会进入已生成的分支", "故事未生成时会提示返回选择其他故事"],
   },
   "friend-castle": {
     title: "好友城堡",
@@ -92,6 +92,15 @@ export async function startStoryGame(workId: string): Promise<StoryStartResponse
   const response = await axios.post<StoryStartResponse>(
     buildBackendUrl("/api/chat/story/start"),
     { work_id: workId },
+    { withCredentials: true },
+  );
+  return response.data;
+}
+
+export async function restartStoryGame(gameId: string, workId: string): Promise<StoryStartResponse> {
+  const response = await axios.post<StoryStartResponse>(
+    buildBackendUrl("/api/chat/story/restart"),
+    { game_id: gameId, work_id: workId },
     { withCredentials: true },
   );
   return response.data;
