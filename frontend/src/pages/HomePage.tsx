@@ -71,16 +71,16 @@ export function HomePage() {
       <section className="map-stage">
         <img src={mapImage} alt="知识地图" />
         <button className="map-hotspot castle" type="button" onClick={() => enterArea("knowledge-castle")}>
-          我的知识城堡
+          不错，点个赞
         </button>
         <button className="map-hotspot square" type="button" onClick={() => enterArea("knowledge-square")}>
-          知识广场
+          互动故事
         </button>
         <button className="map-hotspot friends" type="button" onClick={() => enterArea("friend-castle")}>
-          好友城堡
+          来,泡茶
         </button>
         <button className="map-hotspot garden" type="button" onClick={() => enterArea("circle-garden")}>
-          圈子花园
+          听听说啥
         </button>
       </section>
 

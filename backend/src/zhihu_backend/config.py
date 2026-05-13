@@ -29,8 +29,13 @@ class Settings:
     password_users_file: str = ""
     community_app_key: str = ""
     community_app_secret: str = ""
+    data_access_secret: str = ""
+    llm_api_key: str = ""
+    llm_api_base: str = ""
+    llm_model: str = "kimi-for-coding"
+    intent_llm_model: str = "zhida-fast-1p5"
     story_game_base_url: str = "http://127.0.0.1:5060"
-    chat_mock_mode: bool = True
+    chat_mock_mode: bool = False
     session_cookie_secure: bool = False
     session_cookie_samesite: str = "Lax"
 
@@ -71,11 +76,22 @@ class Settings:
                 "COMMUNITY_APP_SECRET",
                 os.getenv("app_secret", zhihu_app_key),
             ),
+            data_access_secret=os.getenv(
+                "ZHIHU_DATA_ACCESS_SECRET",
+                os.getenv(
+                    "ZHIHU_BEARER_TOKEN",
+                    os.getenv("ZHIHU_BEAR_TOKEN", os.getenv("zhihu_bear_token", "")),
+                ),
+            ),
+            llm_api_key=os.getenv("LLM_API_KEY", ""),
+            llm_api_base=os.getenv("LLM_API_BASE", "").rstrip("/"),
+            llm_model=os.getenv("LLM_MODEL", "kimi-for-coding"),
+            intent_llm_model=os.getenv("INTENT_LLM_MODEL", "zhida-fast-1p5"),
             story_game_base_url=os.getenv(
                 "STORY_GAME_BASE_URL",
                 "http://127.0.0.1:5060",
             ).rstrip("/"),
-            chat_mock_mode=_bool_env(os.getenv("CHAT_MOCK_MODE"), True),
+            chat_mock_mode=_bool_env(os.getenv("CHAT_MOCK_MODE"), False),
             session_cookie_secure=_bool_env(os.getenv("SESSION_COOKIE_SECURE"), False),
             session_cookie_samesite=os.getenv("SESSION_COOKIE_SAMESITE", "Lax"),
         )

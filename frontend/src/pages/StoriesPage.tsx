@@ -68,7 +68,18 @@ export function StoriesPage() {
               {story.artwork ? <img src={story.artwork} alt="" /> : <div className="story-cover-fallback" />}
               <div className="story-card-body">
                 <h3>{story.title}</h3>
+                {story.author_name ? (
+                  <div className="story-author">
+                    {story.author_avatar ? <img src={story.author_avatar} alt="" /> : null}
+                    <span>原作者：{story.author_name}</span>
+                  </div>
+                ) : null}
                 <p>{story.description || "这是一段等待你进入的故事。"}</p>
+                {story.author_name ? (
+                  <p className="story-attribution">
+                    改编自知乎盐言故事《{story.title}》，作者：{story.author_name}
+                  </p>
+                ) : null}
                 <div className="story-tags">
                   {(story.labels || []).slice(0, 3).map((label) => (
                     <span key={label}>{label}</span>

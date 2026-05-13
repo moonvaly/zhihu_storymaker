@@ -15,6 +15,8 @@ export type StorySummary = {
   tab_artwork?: string;
   description?: string;
   labels?: string[];
+  author_name?: string;
+  author_avatar?: string;
 };
 
 export type StoryChoice = {
@@ -39,26 +41,30 @@ export type StoryInteractResponse = {
   is_ending: boolean;
 };
 
-export const sceneCopy: Record<ChatScene, { title: string; intro: string; placeholder: string }> = {
+export const sceneCopy: Record<ChatScene, { title: string; intro: string; placeholder: string; examples: string[] }> = {
   "knowledge-castle": {
     title: "我的知识城堡",
     intro: "欢迎回到你的知识城堡。你可以整理灵感、检索资料，或让我帮你总结一段内容。",
     placeholder: "输入你想整理的知识、问题或想法...",
+    examples: ["看看知乎热榜前 10 条", "在知乎搜索 AI Agent", "直答：怎么做一个交互式故事游戏"],
   },
   "knowledge-square": {
     title: "知识广场",
     intro: "选择故事后，吟游诗人会把它改编成可交互的文字冒险。",
     placeholder: "输入你的行动，或点击下方选项...",
+    examples: ["点击下方选项推进剧情", "输入你想采取的行动", "让吟游诗人继续讲述当前场景"],
   },
   "friend-castle": {
     title: "好友城堡",
-    intro: "这里是好友城堡。你可以问我如何发现同好、整理互动话题，或准备分享内容。",
+    intro: "这里是好友城堡。你可以查看粉丝，也可以直接使用搜索、直答和热榜能力。",
     placeholder: "输入你想聊的话题...",
+    examples: ["在知乎搜索 AI Agent", "直答：如何让互动更自然", "查看我的粉丝列表"],
   },
   "circle-garden": {
     title: "圈子花园",
-    intro: "圈子花园适合沉淀讨论。你可以让我帮你构思发帖、整理观点或生成讨论问题。",
+    intro: "圈子花园适合沉淀讨论。你可以查询指定圈子动态，也可以使用搜索、直答和发布想法。",
     placeholder: "输入你想讨论的观点...",
+    examples: ["查询黑客松脑洞补给站", "发布一条想法：今天的灵感是...", "知乎搜索圈子运营"],
   },
 };
 

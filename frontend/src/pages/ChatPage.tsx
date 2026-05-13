@@ -148,6 +148,25 @@ export function ChatPage() {
         <aside className="chat-character">
           <img src={chatLogo} alt="吟游诗人" />
           <p>与吟游诗人对话</p>
+          <div className="chat-author">
+            <span>吟游诗人：阿杜紫檀</span>
+            <div>
+              <a href="https://www.zhihu.com/people/du-chang-an-33" target="_blank" rel="noreferrer">
+                知乎主页
+              </a>
+              <a href="https://github.com/moonvaly/zhihu_storymaker" target="_blank" rel="noreferrer">
+                GitHub
+              </a>
+            </div>
+          </div>
+          <div className="chat-examples">
+            <span>可以这样问</span>
+            <ul>
+              {copy.examples.map((example) => (
+                <li key={example}>{example}</li>
+              ))}
+            </ul>
+          </div>
         </aside>
 
         <section className="chat-panel">

@@ -1,7 +1,14 @@
+from dataclasses import replace
+
 import pytest
 
 from zhihu_backend import create_app
 from zhihu_backend.config import Settings
+from zhihu_backend.intent_agent import (
+    _chat_completions_url,
+    _extract_plan_with_llm,
+    run_intent_agent,
+)
 
 
 @pytest.fixture()
@@ -240,30 +247,77 @@ def test_stories_requires_auth(client):
     assert response.status_code == 401
 
 
-def test_stories_returns_story_list(client, monkeypatch):
+def test_stories_returns_filtered_story_list_with_author(client, monkeypatch):
     class FakeResponse:
+        def __init__(self, payload):
+            self._payload = payload
+
         status_code = 200
 
         def json(self):
-            return {
-                "status": 0,
-                "data": [
-                    {
-                        "work_id": "1001",
-                        "title": "故事一",
-                        "artwork": "https://example.com/art.jpg",
-                        "tab_artwork": "",
-                        "description": "简介",
-                        "labels": ["悬疑"],
-                    }
-                ],
-            }
+            return self._payload
 
-    def fake_get(url, headers, timeout):
-        assert url == "https://openapi.zhihu.com/openapi/hackathon_story/list"
+    story_list = {
+        "status": 0,
+        "data": [
+            {
+                "work_id": "1001",
+                "title": "故事一",
+                "artwork": "https://example.com/art.jpg",
+                "tab_artwork": "",
+                "description": "简介",
+                "labels": ["悬疑"],
+            },
+            {
+                "work_id": "1002",
+                "title": "故事二",
+                "artwork": "",
+                "tab_artwork": "",
+                "description": "第二个简介",
+                "labels": ["史脑洞"],
+            },
+            {
+                "work_id": "1003",
+                "title": "故事三",
+                "artwork": "",
+                "tab_artwork": "",
+                "description": "不展示",
+                "labels": ["都市"],
+            },
+        ],
+    }
+    story_details = {
+        "1001": {
+            "status": 0,
+            "data": {
+                "work_id": "1001",
+                "author_name": "作者一",
+                "author_avatar": "https://example.com/a1.jpg",
+                "labels": ["悬疑"],
+            },
+        },
+        "1002": {
+            "status": 0,
+            "data": {
+                "work_id": "1002",
+                "author_name": "作者二",
+                "author_avatar": "https://example.com/a2.jpg",
+                "labels": ["史脑洞"],
+            },
+        },
+    }
+    detail_calls = []
+
+    def fake_get(url, headers, timeout, params=None):
         assert headers["X-App-Key"] == "community-key"
         assert timeout == 20
-        return FakeResponse()
+        if url == "https://openapi.zhihu.com/openapi/hackathon_story/list":
+            return FakeResponse(story_list)
+
+        assert url == "https://openapi.zhihu.com/openapi/hackathon_story/detail"
+        work_id = params["work_id"]
+        detail_calls.append(work_id)
+        return FakeResponse(story_details[work_id])
 
     login_test_user(client)
     monkeypatch.setattr("zhihu_backend.chat_gateway.requests.get", fake_get)
@@ -279,24 +333,223 @@ def test_stories_returns_story_list(client, monkeypatch):
             "tab_artwork": "",
             "description": "简介",
             "labels": ["悬疑"],
-        }
+            "author_name": "作者一",
+            "author_avatar": "https://example.com/a1.jpg",
+        },
+        {
+            "work_id": "1002",
+            "title": "故事二",
+            "artwork": "",
+            "tab_artwork": "",
+            "description": "第二个简介",
+            "labels": ["史脑洞"],
+            "author_name": "作者二",
+            "author_avatar": "https://example.com/a2.jpg",
+        },
     ]
+    assert detail_calls == ["1001", "1002"]
 
 
-def test_chat_message_mock_reply(client):
+def test_chat_message_routes_to_hot_list(app, client, monkeypatch):
     login_test_user(client)
+    app.config["ZHIHU_SETTINGS"] = replace(
+        app.config["ZHIHU_SETTINGS"],
+        data_access_secret="data-secret",
+    )
+
+    class FakeDataApi:
+        def __init__(self, access_secret):
+            assert access_secret == "data-secret"
+
+        def hot_list(self, limit=10):
+            assert limit == 10
+            return {
+                "Total": 1,
+                "Items": [
+                    {
+                        "Title": "热榜标题",
+                        "Url": "https://www.zhihu.com/question/1",
+                        "ThumbnailUrl": "",
+                        "Summary": "摘要",
+                    }
+                ],
+            }
+
+    monkeypatch.setattr(
+        "zhihu_backend.intent_agent._extract_plan",
+        lambda settings, scene, message: {"tool": "hot_list", "params": {"limit": 10}},
+    )
+    monkeypatch.setattr("zhihu_backend.intent_agent.ZhihuDataApi", FakeDataApi)
 
     response = client.post(
         "/api/chat/message",
-        json={"scene": "knowledge-castle", "message": "帮我总结"},
+        json={"scene": "knowledge-castle", "message": "看看知乎热榜"},
     )
 
     assert response.status_code == 200
     body = response.get_json()
     assert body["scene"] == "knowledge-castle"
-    assert body["intent"] == "mock"
-    assert "帮我总结" in body["reply"]
+    assert body["intent"] == "hot_list"
+    assert "热榜标题" in body["reply"]
     assert body["suggestions"]
+
+
+def test_intent_agent_allows_search_from_friend_scene(settings, monkeypatch):
+    settings = replace(
+        settings,
+        data_access_secret="data-secret",
+        llm_api_key="sk-kimi-test",
+        llm_api_base="https://api.kimi.com/coding/",
+        llm_model="kimi-for-coding",
+    )
+
+    class FakeDataApi:
+        def __init__(self, access_secret):
+            assert access_secret == "data-secret"
+
+        def zhihu_search(self, query, count=5):
+            assert query == "AI Agent"
+            assert count == 3
+            return {
+                "Items": [
+                    {
+                        "Title": "AI Agent 入门",
+                        "AuthorName": "知乎作者",
+                    }
+                ]
+            }
+
+    class FakeLLMClient:
+        calls = []
+
+        def __init__(self, api_key, api_base, model, timeout=30):
+            assert api_key == "sk-kimi-test"
+            assert api_base == "https://api.kimi.com/coding/"
+            assert model == "kimi-for-coding"
+
+        def chat_completion(self, messages):
+            self.calls.append(messages)
+            if "意图识别器" in messages[0]["content"]:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"tool":"zhihu_search","params":{"query":"AI Agent","count":3}}'
+                            }
+                        }
+                    ]
+                }
+            return {"choices": [{"message": {"content": "润色后的搜索结果：AI Agent 入门 - 知乎作者"}}]}
+
+    monkeypatch.setattr("zhihu_backend.intent_agent.ZhihuDataApi", FakeDataApi)
+    monkeypatch.setattr("zhihu_backend.intent_agent.IntentLLMClient", FakeLLMClient)
+
+    result = run_intent_agent(settings, {}, "friend-castle", "帮我在知乎搜索 AI Agent")
+
+    assert result["intent"] == "zhihu_search"
+    assert result["reply"] == "润色后的搜索结果：AI Agent 入门 - 知乎作者"
+    assert "AI Agent 入门" in result["raw_reply"]
+    assert len(FakeLLMClient.calls) == 2
+
+
+def test_data_api_non_json_response_becomes_gateway_error(monkeypatch):
+    from zhihu_backend.chat_gateway import ChatGatewayError
+    from zhihu_backend.intent_agent import ZhihuDataApi
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            raise ValueError("not json")
+
+    monkeypatch.setattr("zhihu_backend.intent_agent.requests.post", lambda *args, **kwargs: FakeResponse())
+
+    with pytest.raises(ChatGatewayError) as exc_info:
+        ZhihuDataApi("data-secret").chat_completion("zhida-fast-1p5", [{"role": "user", "content": "hello"}])
+
+    assert exc_info.value.status_code == 502
+    assert exc_info.value.message == "Data API chat request failed"
+
+
+def test_zhihu_answer_uses_configured_llm_without_data_secret(settings, monkeypatch):
+    settings = replace(
+        settings,
+        data_access_secret="",
+        llm_api_key="sk-kimi-test",
+        llm_api_base="https://api.kimi.com/coding/",
+        llm_model="kimi-for-coding",
+    )
+
+    class FakeLLMClient:
+        calls = []
+
+        def __init__(self, api_key, api_base, model, timeout=30):
+            pass
+
+        def chat_completion(self, messages):
+            self.calls.append(messages)
+            if "意图识别器" in messages[0]["content"]:
+                return {
+                    "choices": [
+                        {"message": {"content": '{"tool":"zhihu_answer","params":{"question":"怎么做测试"}}'}}
+                    ]
+                }
+            return {"choices": [{"message": {"content": "可以先写一个最小测试用例。"}}]}
+
+    monkeypatch.setattr("zhihu_backend.intent_agent.IntentLLMClient", FakeLLMClient)
+
+    result = run_intent_agent(settings, {}, "knowledge-castle", "怎么做测试")
+
+    assert result["intent"] == "zhihu_answer"
+    assert result["reply"] == "可以先写一个最小测试用例。"
+    assert len(FakeLLMClient.calls) == 3
+
+
+def test_extract_plan_uses_configured_llm(settings, monkeypatch):
+    settings = replace(
+        settings,
+        llm_api_key="sk-kimi-test",
+        llm_api_base="https://api.kimi.com/coding/",
+        llm_model="kimi-for-coding",
+    )
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": '{"tool":"zhihu_search","params":{"query":"AI Agent","count":3}}'
+                        }
+                    }
+                ]
+            }
+
+    def fake_post(url, headers, json, timeout):
+        assert url == "https://api.kimi.com/coding/chat/completions"
+        assert headers["Authorization"] == "Bearer sk-kimi-test"
+        assert headers["Content-Type"] == "application/json"
+        assert json["model"] == "kimi-for-coding"
+        assert json["stream"] is False
+        assert json["messages"][0]["role"] == "system"
+        assert "allowed_tools" in json["messages"][1]["content"]
+        assert timeout == 20
+        return FakeResponse()
+
+    monkeypatch.setattr("zhihu_backend.intent_agent.requests.post", fake_post)
+
+    plan = _extract_plan_with_llm(settings, "knowledge-castle", "在知乎搜索 AI Agent")
+
+    assert plan == {"tool": "zhihu_search", "params": {"query": "AI Agent", "count": 3}}
+
+
+def test_chat_completions_url_accepts_full_endpoint():
+    assert (
+        _chat_completions_url("https://api.example.com/v1/chat/completions")
+        == "https://api.example.com/v1/chat/completions"
+    )
 
 
 def test_chat_message_rejects_invalid_scene(client):
@@ -333,7 +586,10 @@ def test_story_start_creates_game(client, monkeypatch):
     assert response.status_code == 200
     body = response.get_json()
     assert body["game_id"] == "game-1"
-    assert body["messages"] == [{"role": "assistant", "content": "你醒来了。"}]
+    assert body["messages"] == [
+        {"role": "assistant", "content": "改编自故事"},
+        {"role": "assistant", "content": "你醒来了。"},
+    ]
     assert body["choices"] == [{"choice_id": "c1", "text": "出门"}]
 
 
@@ -367,7 +623,10 @@ def test_story_start_reuses_existing_game(client, monkeypatch):
     assert response.status_code == 200
     body = response.get_json()
     assert body["game_id"] == "game-1"
-    assert body["messages"] == [{"role": "assistant", "content": "旧场景"}]
+    assert body["messages"] == [
+        {"role": "assistant", "content": "改编自故事"},
+        {"role": "assistant", "content": "旧场景"},
+    ]
 
 
 def test_story_interact_forwards_to_story_game(client, monkeypatch):

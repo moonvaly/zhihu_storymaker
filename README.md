@@ -23,7 +23,7 @@
   - 点击 4 个地图入口进入不同功能
   - `知识广场` 进入故事列表页
 - Chat
-  - 普通场景第一版为 Mock 回复
+  - 普通场景通过后端意图识别 Agent 路由到知乎开放接口
   - 故事场景通过主后端转发到独立 `story_game` 服务
 - 后端
   - Flask API
@@ -62,10 +62,15 @@ CORS_ORIGINS=http://localhost:5173
 PASSWORD_USERS_FILE=./auth_users.txt
 
 STORY_GAME_BASE_URL=http://127.0.0.1:5060
-CHAT_MOCK_MODE=true
+CHAT_MOCK_MODE=false
 
 COMMUNITY_APP_KEY=<your-community-app-key>
 COMMUNITY_APP_SECRET=<your-community-app-secret>
+
+ZHIHU_DATA_ACCESS_SECRET=<your-data-api-access-secret>
+LLM_API_KEY=sk-kimi-xxxxx
+LLM_API_BASE=https://api.kimi.com/coding/
+LLM_MODEL=kimi-for-coding
 ```
 
 生成 `SECRET_KEY`：
@@ -187,6 +192,14 @@ curl -s -D - -o /dev/null http://127.0.0.1:5050/api/oauth/authorize | grep -i lo
 - `POST /api/chat/message`
 - `POST /api/chat/story/start`
 - `POST /api/chat/story/interact`
+
+`POST /api/chat/message` 会按页面场景选择工具：
+
+- `knowledge-castle`：知乎热榜、全网搜索、知乎搜索、知乎直答、当前用户信息
+- `friend-castle`：当前授权用户粉丝列表
+- `circle-garden`：圈子详情、发布想法
+
+意图识别优先使用 `LLM_API_KEY`、`LLM_API_BASE`、`LLM_MODEL` 调用 LLM 生成结构化 JSON 参数；未配置或识别失败时，会使用保守关键词规则兜底。知乎热榜、搜索、直答等工具调用仍需要 `ZHIHU_DATA_ACCESS_SECRET`。涉及 OAuth 用户数据的能力需要用户先通过知乎 OAuth 登录。
 
 ## 前端路由
 

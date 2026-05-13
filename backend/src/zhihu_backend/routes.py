@@ -16,6 +16,7 @@ from .chat_gateway import (
     normalize_story_start,
     require_authenticated,
 )
+from .intent_agent import run_intent_agent
 from .oauth_client import OAuthError, ZhihuOAuthClient
 from .password_auth import PasswordAuthError, verify_password_user
 
@@ -189,7 +190,11 @@ def chat_message():
 
     try:
         require_authenticated(session)
-        result = mock_chat_reply(scene, message)
+        settings = _settings()
+        if settings.chat_mock_mode:
+            result = mock_chat_reply(scene, message)
+        else:
+            result = run_intent_agent(settings, session, scene, message)
     except ChatGatewayError as exc:
         return jsonify({"error": exc.message, "authenticated": exc.status_code != 401}), exc.status_code
 

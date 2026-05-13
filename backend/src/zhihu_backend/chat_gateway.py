@@ -32,6 +32,10 @@ CHAT_SCENES = {
     },
 }
 
+STORY_LABEL_KEYWORDS = ("脑洞", "悬疑")
+STORY_LIST_URL = "https://openapi.zhihu.com/openapi/hackathon_story/list"
+STORY_DETAIL_URL = "https://openapi.zhihu.com/openapi/hackathon_story/detail"
+
 
 class ChatGatewayError(RuntimeError):
     def __init__(self, message: str, status_code: int = 502):
@@ -46,13 +50,14 @@ def require_authenticated(session_state: dict[str, Any]) -> None:
 
 
 def get_story_list(settings: Settings) -> list[dict[str, Any]]:
+    headers = generate_community_headers(
+        app_key=settings.community_app_key,
+        app_secret=settings.community_app_secret,
+    )
     try:
         response = requests.get(
-            "https://openapi.zhihu.com/openapi/hackathon_story/list",
-            headers=generate_community_headers(
-                app_key=settings.community_app_key,
-                app_secret=settings.community_app_secret,
-            ),
+            STORY_LIST_URL,
+            headers=headers,
             timeout=20,
         )
         data = response.json()
@@ -62,17 +67,74 @@ def get_story_list(settings: Settings) -> list[dict[str, Any]]:
     if response.status_code >= 400 or data.get("status") != 0:
         raise ChatGatewayError(data.get("msg", "Failed to fetch story list"), status_code=502)
 
-    return [
-        {
+    stories = []
+    for story in data.get("data") or []:
+        labels = _normalize_labels(story.get("labels", []))
+        if not _is_supported_story(labels):
+            continue
+
+        story_item = {
             "work_id": str(story.get("work_id", "")),
             "title": story.get("title", ""),
             "artwork": story.get("artwork", ""),
             "tab_artwork": story.get("tab_artwork", ""),
             "description": story.get("description", ""),
-            "labels": story.get("labels", []),
+            "labels": labels,
+            "author_name": "",
+            "author_avatar": "",
         }
-        for story in data.get("data") or []
-    ]
+
+        if story_item["work_id"]:
+            detail = get_story_detail(settings, story_item["work_id"], headers=headers)
+            story_item["author_name"] = detail.get("author_name", "")
+            story_item["author_avatar"] = detail.get("author_avatar", "")
+            if detail.get("labels"):
+                story_item["labels"] = _normalize_labels(detail["labels"])
+
+        stories.append(story_item)
+
+    return stories
+
+
+def get_story_detail(
+    settings: Settings,
+    work_id: str,
+    *,
+    headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    try:
+        response = requests.get(
+            STORY_DETAIL_URL,
+            headers=headers
+            or generate_community_headers(
+                app_key=settings.community_app_key,
+                app_secret=settings.community_app_secret,
+            ),
+            params={"work_id": work_id},
+            timeout=20,
+        )
+        data = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise ChatGatewayError("Failed to fetch story detail", status_code=502) from exc
+
+    if response.status_code >= 400 or data.get("status") != 0:
+        raise ChatGatewayError(data.get("msg", "Failed to fetch story detail"), status_code=502)
+
+    detail = data.get("data") or {}
+    if not isinstance(detail, dict):
+        raise ChatGatewayError("Invalid story detail response", status_code=502)
+
+    return detail
+
+
+def _normalize_labels(labels: Any) -> list[str]:
+    if not isinstance(labels, list):
+        return []
+    return [str(label) for label in labels if str(label).strip()]
+
+
+def _is_supported_story(labels: list[str]) -> bool:
+    return any(keyword in label for label in labels for keyword in STORY_LABEL_KEYWORDS)
 
 
 def generate_community_headers(app_key: str, app_secret: str, extra_info: str = "") -> dict[str, str]:
@@ -165,25 +227,26 @@ class StoryGameClient:
 
 def normalize_story_start(result: dict[str, Any], work_id: str) -> dict[str, Any]:
     initial_scene = result.get("initial_scene") or result.get("current_scene") or {}
+    messages = [
+        {
+            "role": "assistant",
+            "content": initial_scene.get("content", ""),
+        }
+    ] if initial_scene.get("content") else []
+    attribution = result.get("attribution", "")
     return {
         "work_id": work_id,
         "game_id": result.get("game_id"),
-        "attribution": result.get("attribution", ""),
+        "attribution": attribution,
         "scene": initial_scene,
-        "messages": [
-            {
-                "role": "assistant",
-                "content": initial_scene.get("content", ""),
-            }
-        ]
-        if initial_scene.get("content")
-        else [],
+        "messages": _with_attribution_message(messages, attribution),
         "choices": initial_scene.get("choices", []),
     }
 
 
 def normalize_story_game(info: dict[str, Any], conversations: dict[str, Any], work_id: str) -> dict[str, Any]:
     current_scene = info.get("current_scene") or {}
+    attribution = info.get("attribution", "")
     messages = [
         {
             "role": "assistant" if item.get("role") == "system" else item.get("role", "assistant"),
@@ -195,9 +258,9 @@ def normalize_story_game(info: dict[str, Any], conversations: dict[str, Any], wo
     return {
         "work_id": work_id,
         "game_id": info.get("game_id"),
-        "attribution": info.get("attribution", ""),
+        "attribution": attribution,
         "scene": current_scene,
-        "messages": messages,
+        "messages": _with_attribution_message(messages, attribution),
         "choices": current_scene.get("choices", []),
     }
 
@@ -218,3 +281,14 @@ def normalize_story_interaction(game_id: str, result: dict[str, Any]) -> dict[st
         if narrative
         else [],
     }
+
+
+def _with_attribution_message(messages: list[dict[str, Any]], attribution: str) -> list[dict[str, Any]]:
+    if not attribution:
+        return messages
+
+    first_content = str(messages[0].get("content", "")) if messages else ""
+    if attribution in first_content:
+        return messages
+
+    return [{"role": "assistant", "content": attribution}, *messages]
