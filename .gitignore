@@ -1,4 +1,8 @@
+# OS / editor files
 .DS_Store
+
+# Local prototype code removed from main app
+story_game/
 
 # Dependencies
 node_modules/
@@ -30,5 +34,5 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Runtime user story progress
-backend/data/story_games/user_records/
+# Runtime/generated story game data
+backend/data/story_games/
